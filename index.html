@@ -143,7 +143,7 @@ document.querySelectorAll('form').forEach(function(f){
  +'<label>Jabatan *</label><input name="jabatan" required placeholder="Jabatan saat ini">'
  +'<label>Unit Kerja *</label><select name="unit" required><option value="">— Pilih unit kerja —</option>'+opsi(UNIT)+'</select>'
  +'<label>No HP / WhatsApp *</label><input name="hp" required inputmode="tel" placeholder="08xxxxxxxxxx">'
- +'<label>E-mail Kemenag *</label><input name="email" required type="email" placeholder="nama@kemenag.go.id"><small>Wajib E-mail Kemenag (@kemenag.go.id)</small>'
+ +'<label>E-mail Kemenag *</label><input name="email" required type="email" placeholder="Nip@kemenag.go.id"><small>Contoh: Nip@kemenag.go.id</small>'
  +'<p class="err"></p><div class="hasil"></div>'
  +'<button class="btn" type="submit">Kirim Pendaftaran Admin '+j+'</button>';
  f.onsubmit=function(ev){ev.preventDefault();kirim(f,j)};
