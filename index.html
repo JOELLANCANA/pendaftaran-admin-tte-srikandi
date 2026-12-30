@@ -102,7 +102,6 @@ th{background:var(--hijau);color:#fff}.gulir{overflow:auto;max-height:65vh}
 <script src="config.js"></script>
 <script>
 var UNIT=['Fakultas Syariah dan Hukum','Fakultas Tarbiyah dan Keguruan','Fakultas Ushuluddin dan Filsafat','Fakultas Dakwah dan Komunikasi','Fakultas Adab dan Humaniora','Fakultas Ekonomi dan Bisnis Islam','Fakultas Sains dan Teknologi','Fakultas Ilmu Sosial dan Ilmu Pemerintahan','Fakultas Psikologi','Pascasarjana','Lembaga Penelitian dan Pengabdian kepada Masyarakat (LP2M)','Lembaga Penjaminan Mutu (LPM)','Satuan Pengawasan Internal (SPI)','Kopertais Wilayah V Aceh','UPT Perpustakaan','UPT Teknologi Informasi dan Pangkalan Data','UPT Pengembangan Bahasa','UPT Ma\'had Al-Jami\'ah','Pusat Layanan Kesehatan/Klinik','Biro AUPK','Biro AAKK','Lainnya'];
-var GOL=['I/a','I/b','I/c','I/d','II/a','II/b','II/c','II/d','III/a','III/b','III/c','III/d','IV/a','IV/b','IV/c','IV/d','IV/e','Lainnya'];
 var demo=!window.APPS_SCRIPT_URL;
 if(demo)document.getElementById('demo').style.display='block';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -113,7 +112,7 @@ document.querySelectorAll('form').forEach(function(f){
  '<label>Nama Lengkap *</label><input name="nama" required autocomplete="name" placeholder="Nama lengkap beserta gelar">'
  +'<label>NIP *</label><input name="nip" required inputmode="numeric" maxlength="18" placeholder="18 digit NIP"><small>18 digit angka</small>'
  +'<label>NIK *</label><input name="nik" required inputmode="numeric" maxlength="16" placeholder="16 digit NIK"><small>16 digit angka — hanya terlihat oleh admin</small>'
- +'<label>Pangkat / Golongan *</label><select name="pangkat_gol" required><option value="">— Pilih —</option>'+opsi(GOL)+'</select>'
+ +'<label>Pangkat / Golongan *</label><input name="pangkat_gol" required placeholder="Contoh: Penata / III/c"><small>Diisi manual sesuai pangkat/golongan Anda</small>'
  +'<label>Jabatan *</label><input name="jabatan" required placeholder="Jabatan saat ini">'
  +'<label>Unit Kerja *</label><select name="unit" required><option value="">— Pilih unit kerja —</option>'+opsi(UNIT)+'</select>'
  +'<label>No HP / WhatsApp *</label><input name="hp" required inputmode="tel" placeholder="08xxxxxxxxxx">'
@@ -140,7 +139,7 @@ function validasi(d){
  if(d.nama.trim().length<3)return'Nama lengkap wajib diisi';
  if(!/^\d{18}$/.test(d.nip))return'NIP harus 18 digit angka';
  if(!/^\d{16}$/.test(d.nik))return'NIK harus 16 digit angka';
- if(!d.pangkat_gol)return'Pangkat/Golongan wajib dipilih';
+ if(!d.pangkat_gol.trim())return'Pangkat/Golongan wajib diisi';
  if(!d.jabatan.trim())return'Jabatan wajib diisi';
  if(!d.unit)return'Unit kerja wajib dipilih';
  if(!/^(\+62|62|0)8\d{8,12}$/.test(d.hp.replace(/[\s-]/g,'')))return'No HP/WhatsApp tidak valid';
