@@ -7,7 +7,9 @@ var SHEET = 'Pendaftaran';
 var SHEET_UNIT = 'Unit Kerja';
 var SHEET_PENGUMUMAN = 'Pengumuman';
 var HEADER_PENGUMUMAN = ['id','judul','isi','nama_file','file_id','url','download_url','ukuran','waktu'];
-var FOLDER_PENGUMUMAN = 'Pengumuman Admin TTE SRIKANDI';
+// Folder Drive tujuan PDF pengumuman (diberikan Joel 30 Des 2026): "Data TTe"
+// Akun yang menjalankan Apps Script wajib punya akses Editor ke folder ini.
+var FOLDER_PENGUMUMAN_ID = '1UvD29Yh9EpyIGkZMCbKeMxOWqoPaPwaG';
 var HEADER = ['id','jenis','nama','nip','nik','pangkat_gol','jabatan','unit','hp','email','waktu'];
 
 function setup() {
@@ -23,7 +25,10 @@ function setup() {
   return 'Siap. Set ADMIN_TOKEN di Project Settings > Script Properties, lalu Deploy > Web app.';
 }
 function izin() { SpreadsheetApp.getActiveSpreadsheet().getSheets(); DriveApp.getRootFolder().getName(); return 'izin ok'; }
-function izinDrive() { DriveApp.getRootFolder().getName(); return 'izin Drive ok'; }
+function izinDrive() {
+  var f = DriveApp.getFolderById(FOLDER_PENGUMUMAN_ID);
+  return 'izin Drive ok, folder pengumuman: ' + f.getName();
+}
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o))
@@ -33,7 +38,7 @@ function doGet(e) {
   var action = e && e.parameter && e.parameter.action;
   if (action === 'unit_kerja') return json_({ ok: true, unit_kerja: unitKerja_() });
   if (action === 'pengumuman') return json_({ ok: true, pengumuman: pengumuman_() });
-  return json_({ ok: true, app: 'pendaftaran-admin-tte-srikandi', versi: 3,
+  return json_({ ok: true, app: 'pendaftaran-admin-tte-srikandi', versi: 4,
     aksi: ['daftar','unit_kerja','pengumuman','pengumuman_tambah','pengumuman_hapus','admin_data','admin_hapus'] });
 }
 function unitKerja_() {
@@ -65,8 +70,11 @@ function pengumuman_() {
   return out.reverse(); // terbaru di atas
 }
 function folderPengumuman_() {
-  var it = DriveApp.getFoldersByName(FOLDER_PENGUMUMAN);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_PENGUMUMAN);
+  try {
+    return DriveApp.getFolderById(FOLDER_PENGUMUMAN_ID);
+  } catch (e) {
+    throw new Error('Folder Drive pengumuman tidak dapat diakses. Pastikan akun Apps Script diberi akses Editor ke folder Data TTe.');
+  }
 }
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -141,7 +149,11 @@ function doPost(e) {
       catch (e1) { return json_({ ok: false, error: 'File PDF tidak valid' }); }
       if (bytes.length > 20 * 1024 * 1024) return json_({ ok: false, error: 'File PDF maksimal 20 MB' });
       var blob = Utilities.newBlob(bytes, 'application/pdf', namaFile);
-      var file = folderPengumuman_().createFile(blob);
+      var file;
+      try { file = folderPengumuman_().createFile(blob); }
+      catch (e3) {
+        return json_({ ok: false, error: 'Gagal menyimpan PDF ke folder Drive Data TTe. Pastikan akun Apps Script punya akses Editor ke folder tersebut.' });
+      }
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       var fid = file.getId();
       var waktuP = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
