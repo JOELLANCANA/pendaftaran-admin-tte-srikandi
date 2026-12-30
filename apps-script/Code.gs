@@ -1,0 +1,98 @@
+// ============================================================
+// Backend Pendaftaran Admin TTE & Admin Aplikasi SRIKANDI
+// UIN Ar-Raniry Banda Aceh — Google Sheets + Apps Script
+// Token admin di Script Properties: ADMIN_TOKEN (jangan di kode)
+// ============================================================
+var SHEET = 'Pendaftaran';
+var HEADER = ['id','jenis','nama','nip','nik','pangkat_gol','jabatan','unit','hp','email','waktu'];
+
+function setup() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET) || ss.insertSheet(SHEET);
+  if (sh.getLastRow() === 0) sh.appendRow(HEADER);
+  // format kolom NIP/NIK/HP sebagai teks agar nol di depan tidak hilang
+  ['D','E','I'].forEach(function(c){ sh.getRange(c + '2:' + c + '10000').setNumberFormat('@'); });
+  return 'Siap. Set ADMIN_TOKEN di Project Settings > Script Properties, lalu Deploy > Web app.';
+}
+function izin() { SpreadsheetApp.getActiveSpreadsheet().getSheets(); return 'izin ok'; }
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e) {
+  return json_({ ok: true, app: 'pendaftaran-admin-tte-srikandi', versi: 1,
+    aksi: ['daftar','admin_data','admin_hapus'] });
+}
+function sheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET);
+  if (!sh) { sh = ss.insertSheet(SHEET); sh.appendRow(HEADER); }
+  return sh;
+}
+function validasi_(d) {
+  if (['TTE','SRIKANDI'].indexOf(d.jenis) < 0) return 'Jenis form tidak valid';
+  if (!d.nama || String(d.nama).trim().length < 3) return 'Nama lengkap wajib diisi';
+  if (!/^\d{18}$/.test(String(d.nip || ''))) return 'NIP harus 18 digit angka';
+  if (!/^\d{16}$/.test(String(d.nik || ''))) return 'NIK harus 16 digit angka';
+  if (!d.pangkat_gol) return 'Pangkat/Golongan wajib diisi';
+  if (!d.jabatan) return 'Jabatan wajib diisi';
+  if (!d.unit) return 'Unit kerja wajib dipilih';
+  if (!/^(\+62|62|0)8\d{8,12}$/.test(String(d.hp || '').replace(/[\s-]/g, '')))
+    return 'No HP/WhatsApp tidak valid';
+  if (!/^[^\s@]+@([a-z0-9-]+\.)*ar-raniry\.ac\.id$/i.test(String(d.email || '')))
+    return 'Email harus email UIN Ar-Raniry (@ar-raniry.ac.id)';
+  return '';
+}
+function rows_() {
+  var v = sheet_().getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < v.length; i++) {
+    var o = {}; HEADER.forEach(function(h, j){ o[h] = String(v[i][j] == null ? '' : v[i][j]); });
+    o.baris = i + 1; out.push(o);
+  }
+  return out;
+}
+function tokenOk_(t) {
+  var asli = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
+  return !!asli && t === asli;
+}
+function doPost(e) {
+  var d = {};
+  try { d = JSON.parse(e.postData.contents || '{}'); } catch (err) {}
+  try {
+    if (d.action === 'daftar') {
+      var err = validasi_(d);
+      if (err) return json_({ ok: false, error: err });
+      var lock = LockService.getScriptLock();
+      if (!lock.tryLock(30000)) return json_({ ok: false, sibuk: true, error: 'Server sedang sibuk, coba lagi' });
+      try {
+        var ada = rows_().filter(function(r){ return r.jenis === d.jenis && r.nip === String(d.nip); })[0];
+        if (ada) return json_({ ok: false, error: 'NIP ini sudah terdaftar sebagai Admin ' + d.jenis });
+        var waktu = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+        sheet_().appendRow([Utilities.getUuid(), d.jenis, String(d.nama).trim(), "'" + d.nip,
+          "'" + d.nik, d.pangkat_gol, d.jabatan, d.unit, "'" + d.hp,
+          String(d.email).toLowerCase(), waktu]);
+        return json_({ ok: true, pesan: 'Pendaftaran Admin ' + d.jenis + ' diterima' });
+      } finally { lock.releaseLock(); }
+    }
+    if (d.action === 'admin_data') {
+      if (!tokenOk_(d.token)) return json_({ ok: false, error: 'Token admin salah' });
+      return json_({ ok: true, data: rows_() });
+    }
+    if (d.action === 'admin_hapus') {
+      if (!tokenOk_(d.token)) return json_({ ok: false, error: 'Token admin salah' });
+      var lock2 = LockService.getScriptLock();
+      if (!lock2.tryLock(30000)) return json_({ ok: false, sibuk: true, error: 'Server sedang sibuk' });
+      try {
+        var r = rows_().filter(function(x){ return x.id === d.id; })[0];
+        if (!r) return json_({ ok: false, error: 'Data tidak ditemukan' });
+        sheet_().deleteRow(r.baris);
+        return json_({ ok: true });
+      } finally { lock2.releaseLock(); }
+    }
+    return json_({ ok: false, error: 'Aksi tidak dikenal' });
+  } catch (ex) {
+    return json_({ ok: false, error: String(ex && ex.message || ex) });
+  }
+}

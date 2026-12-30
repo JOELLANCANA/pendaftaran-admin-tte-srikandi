@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pendaftaran Admin TTE & SRIKANDI — UIN Ar-Raniry</title>
+<style>
+:root{--hijau:#065f46;--hijau2:#043d2a;--emas:#c9a227;--krem:#fff8e6;--teks:#1c2420}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f4f1e6;color:var(--teks)}
+header{background:linear-gradient(160deg,var(--hijau2),var(--hijau));color:#fff;text-align:center;padding:26px 16px 20px;border-bottom:4px solid var(--emas)}
+header h1{margin:4px 0;font-size:clamp(1.2rem,4vw,1.7rem)}header p{margin:2px 0;opacity:.92}
+.logo{font-weight:900;letter-spacing:2px;color:#e8c766}
+main{max-width:880px;margin:0 auto;padding:16px 14px 110px}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:16px}
+.card.form{border:3px solid var(--emas);background:linear-gradient(#e9f5ee,var(--krem))}
+h2{margin:0 0 6px;color:var(--hijau2)}label{display:block;font-weight:700;margin:14px 0 5px}
+input,select{width:100%;min-height:50px;font-size:16px;padding:10px 12px;border:2px solid var(--hijau);border-radius:10px;background:#fff}
+input:focus,select:focus{outline:3px solid #e8c766}
+small{color:#555}.err{color:#b00020;font-weight:700;min-height:1.2em}
+button{cursor:pointer;border:0;border-radius:12px;font-weight:800;font-size:1rem;min-height:52px;padding:12px 18px}
+.btn{background:var(--hijau);color:#fff;width:100%;margin-top:18px}
+.btn2{background:var(--emas);color:#222}.btn3{background:#e5e0cf;color:#222}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--hijau2);display:flex;z-index:9;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:#fff;border-radius:0;min-height:60px;font-size:.86rem}
+nav button.aktif{background:var(--emas);color:#222}
+.tab{display:none}.tab.aktif{display:block}
+.angka{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.angka div{background:var(--krem);border:2px solid var(--emas);border-radius:14px;text-align:center;padding:14px 4px}
+.angka b{font-size:1.8rem;display:block;color:var(--hijau2)}
+table{width:100%;border-collapse:collapse;font-size:.86rem}th,td{border:1px solid #ccc;padding:7px;text-align:left;vertical-align:top}
+th{background:var(--hijau);color:#fff}.gulir{overflow:auto;max-height:65vh}
+.baris{display:flex;gap:10px;flex-wrap:wrap}.baris>*{flex:1;min-width:150px}
+.sukses{background:#e2f4e5;border:2px solid #2e7d32;border-radius:12px;padding:14px;font-weight:700}
+@media print{nav,header,.noprint{display:none}main{padding:0}.card{box-shadow:none}}
+</style></head><body>
+<header><div class="logo">UIN AR-RANIRY BANDA ACEH</div>
+<h1>Pendaftaran Admin TTE &amp; Admin Aplikasi SRIKANDI</h1>
+<p>Setiap unit kerja mengusulkan 1 orang Admin TTE dan 1 orang Admin TU Aplikasi SRIKANDI</p></header>
+<main>
+<div id="demo" class="card" style="display:none;background:#fff3cd"><b>Mode demo:</b> backend belum terhubung, data tersimpan di perangkat ini saja.</div>
+
+<section id="tab-TTE" class="tab aktif"><div class="card form">
+<h2>📝 Form Pendaftaran Admin TTE</h2>
+<p>Admin Tanda Tangan Elektronik (TTE) unit kerja — membantu koordinasi, pendataan, dan pengelolaan administrasi TTE pimpinan/pejabat unit.</p>
+<form data-jenis="TTE"></form></div></section>
+
+<section id="tab-SRIKANDI" class="tab"><div class="card form">
+<h2>📝 Form Pendaftaran Admin Aplikasi SRIKANDI</h2>
+<p>Admin TU Aplikasi SRIKANDI (Sistem Informasi Kearsipan Dinamis Terintegrasi) unit kerja.</p>
+<form data-jenis="SRIKANDI"></form></div></section>
+
+<section id="tab-admin" class="tab">
+<div class="card" id="loginCard"><h2>🔐 Login Admin</h2>
+<label>Token / Kata Sandi Admin</label>
+<input type="password" id="token" autocomplete="current-password">
+<p class="err" id="loginErr"></p>
+<button class="btn" id="btnLogin">Login</button></div>
+
+<div id="dash" style="display:none">
+<div class="card"><h2>📊 Dashboard</h2><div class="angka">
+<div><b id="nTTE">0</b>Admin TTE</div><div><b id="nSri">0</b>Admin SRIKANDI</div><div><b id="nTotal">0</b>Total Data Masuk</div></div>
+<div class="baris" style="margin-top:14px">
+<button class="btn2" id="btnCsv">⬇ Export CSV/Excel</button>
+<button class="btn2" id="btnPrint">🖨 Print Laporan</button>
+<button class="btn3" id="btnLogout">Logout</button></div></div>
+
+<div class="card"><h2>📥 Data Masuk</h2>
+<div class="baris noprint">
+<input id="cari" placeholder="Cari nama / NIP / unit…">
+<select id="fJenis"><option value="">Semua Jenis</option><option>TTE</option><option>SRIKANDI</option></select>
+<select id="fUnit"><option value="">Semua Unit</option></select></div>
+<p id="ringkas"></p><div class="gulir"><table id="tabel"></table></div></div>
+
+<div class="card"><h2>🏢 Laporan per Unit</h2><div class="gulir"><table id="tabelUnit"></table></div></div>
+</div></section>
+</main>
+<nav>
+<button data-tab="TTE" class="aktif">📝<br>Admin TTE</button>
+<button data-tab="SRIKANDI">📝<br>Admin SRIKANDI</button>
+<button data-tab="admin">🔐<br>Admin</button>
+</nav>
+<script src="config.js"></script>
+<script>
+var UNIT=['Fakultas Syariah dan Hukum','Fakultas Tarbiyah dan Keguruan','Fakultas Ushuluddin dan Filsafat','Fakultas Dakwah dan Komunikasi','Fakultas Adab dan Humaniora','Fakultas Ekonomi dan Bisnis Islam','Fakultas Sains dan Teknologi','Fakultas Ilmu Sosial dan Ilmu Pemerintahan','Fakultas Psikologi','Pascasarjana','Lembaga Penelitian dan Pengabdian kepada Masyarakat (LP2M)','Lembaga Penjaminan Mutu (LPM)','Satuan Pengawasan Internal (SPI)','Kopertais Wilayah V Aceh','UPT Perpustakaan','UPT Teknologi Informasi dan Pangkalan Data','UPT Pengembangan Bahasa','UPT Ma\'had Al-Jami\'ah','Pusat Layanan Kesehatan/Klinik','Biro AUPK','Biro AAKK','Lainnya'];
+var GOL=['I/a','I/b','I/c','I/d','II/a','II/b','II/c','II/d','III/a','III/b','III/c','III/d','IV/a','IV/b','IV/c','IV/d','IV/e','Lainnya'];
+var demo=!window.APPS_SCRIPT_URL;
+if(demo)document.getElementById('demo').style.display='block';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function opsi(list){return list.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')}
+document.querySelectorAll('form').forEach(function(f){
+ var j=f.dataset.jenis;
+ f.innerHTML=
+ '<label>Nama Lengkap *</label><input name="nama" required autocomplete="name" placeholder="Nama lengkap beserta gelar">'
+ +'<label>NIP *</label><input name="nip" required inputmode="numeric" maxlength="18" placeholder="18 digit NIP"><small>18 digit angka</small>'
+ +'<label>NIK *</label><input name="nik" required inputmode="numeric" maxlength="16" placeholder="16 digit NIK"><small>16 digit angka — hanya terlihat oleh admin</small>'
+ +'<label>Pangkat / Golongan *</label><select name="pangkat_gol" required><option value="">— Pilih —</option>'+opsi(GOL)+'</select>'
+ +'<label>Jabatan *</label><input name="jabatan" required placeholder="Jabatan saat ini">'
+ +'<label>Unit Kerja *</label><select name="unit" required><option value="">— Pilih unit kerja —</option>'+opsi(UNIT)+'</select>'
+ +'<label>No HP / WhatsApp *</label><input name="hp" required inputmode="tel" placeholder="08xxxxxxxxxx">'
+ +'<label>Email UIN Ar-Raniry *</label><input name="email" required type="email" placeholder="nama@ar-raniry.ac.id"><small>Wajib email resmi @ar-raniry.ac.id</small>'
+ +'<p class="err"></p><div class="hasil"></div>'
+ +'<button class="btn" type="submit">Kirim Pendaftaran Admin '+j+'</button>';
+ f.onsubmit=function(ev){ev.preventDefault();kirim(f,j)};
+});
+function validasi(d){
+ if(d.nama.trim().length<3)return'Nama lengkap wajib diisi';
+ if(!/^\d{18}$/.test(d.nip))return'NIP harus 18 digit angka';
+ if(!/^\d{16}$/.test(d.nik))return'NIK harus 16 digit angka';
+ if(!d.pangkat_gol)return'Pangkat/Golongan wajib dipilih';
+ if(!d.jabatan.trim())return'Jabatan wajib diisi';
+ if(!d.unit)return'Unit kerja wajib dipilih';
+ if(!/^(\+62|62|0)8\d{8,12}$/.test(d.hp.replace(/[\s-]/g,'')))return'No HP/WhatsApp tidak valid';
+ if(!/^[^\s@]+@([a-z0-9-]+\.)*ar-raniry\.ac\.id$/i.test(d.email))return'Email harus email UIN Ar-Raniry (@ar-raniry.ac.id)';
+ return'';
+}
+function api(payload){
+ if(demo)return Promise.resolve(demoApi(payload));
+ return fetch(window.APPS_SCRIPT_URL,{method:'POST',body:JSON.stringify(payload)})
+  .then(function(r){return r.text()}).then(function(t){try{return JSON.parse(t)}catch(e){return{ok:false,error:'Respons server tidak valid'}}});
+}
+function demoData(){try{return JSON.parse(localStorage.getItem('pendaftaranAdmin')||'[]')}catch(e){return[]}}
+function demoApi(p){
+ var data=demoData();
+ if(p.action==='daftar'){
+  if(data.some(function(r){return r.jenis===p.jenis&&r.nip===p.nip}))return{ok:false,error:'NIP ini sudah terdaftar sebagai Admin '+p.jenis};
+  p.id=Date.now()+'';p.waktu=new Date().toLocaleString('id-ID');data.push(p);
+  localStorage.setItem('pendaftaranAdmin',JSON.stringify(data));return{ok:true};
+ }
+ if(p.token!=='admin')return{ok:false,error:'Token admin salah (mode demo: admin)'};
+ if(p.action==='admin_data')return{ok:true,data:data};
+ if(p.action==='admin_hapus'){localStorage.setItem('pendaftaranAdmin',JSON.stringify(data.filter(function(r){return r.id!==p.id})));return{ok:true}}
+ return{ok:false,error:'Aksi tidak dikenal'};
+}
+function kirim(f,jenis){
+ var d={action:'daftar',jenis:jenis};
+ ['nama','nip','nik','pangkat_gol','jabatan','unit','hp','email'].forEach(function(k){d[k]=f.elements[k].value.trim()});
+ var err=validasi(d),e=f.querySelector('.err');e.textContent=err;if(err)return;
+ var btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Mengirim…';
+ api(d).then(function(r){
+  btn.disabled=false;btn.textContent='Kirim Pendaftaran Admin '+jenis;
+  if(r.ok){f.reset();f.querySelector('.hasil').innerHTML='<div class="sukses">✅ Terima kasih, '+esc(d.nama)+'. Pendaftaran Admin '+jenis+' Anda diterima.</div>'}
+  else e.textContent=r.error||'Gagal mengirim';
+ }).catch(function(){btn.disabled=false;e.textContent='Gagal terhubung, coba lagi'});
+}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('aktif')});b.classList.add('aktif');
+ document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('aktif')});
+ document.getElementById('tab-'+b.dataset.tab).classList.add('aktif');window.scrollTo(0,0);
+}});
+var DATA=[];
+function muat(){
+ api({action:'admin_data',token:sessionStorage.getItem('tokenAdmin')||''}).then(function(r){
+  if(!r.ok){document.getElementById('loginErr').textContent=r.error;return}
+  DATA=r.data||[];
+  document.getElementById('loginCard').style.display='none';
+  document.getElementById('dash').style.display='block';
+  var fu=document.getElementById('fUnit'),units=[...new Set(DATA.map(function(x){return x.unit}))].sort();
+  fu.innerHTML='<option value="">Semua Unit</option>'+opsi(units);
+  render();
+ });
+}
+document.getElementById('btnLogin').onclick=function(){
+ sessionStorage.setItem('tokenAdmin',document.getElementById('token').value);muat();
+};
+document.getElementById('btnLogout').onclick=function(){
+ sessionStorage.removeItem('tokenAdmin');DATA=[];
+ document.getElementById('dash').style.display='none';
+ document.getElementById('loginCard').style.display='block';
+ document.getElementById('token').value='';
+};
+['cari','fJenis','fUnit'].forEach(function(id){document.getElementById(id).oninput=render});
+function tersaring(){
+ var q=document.getElementById('cari').value.toLowerCase(),
+     j=document.getElementById('fJenis').value,u=document.getElementById('fUnit').value;
+ return DATA.filter(function(r){return(!j||r.jenis===j)&&(!u||r.unit===u)&&
+  (!q||(r.nama+' '+r.nip+' '+r.unit).toLowerCase().indexOf(q)>=0)});
+}
+function render(){
+ var tte=DATA.filter(function(r){return r.jenis==='TTE'}).length;
+ document.getElementById('nTTE').textContent=tte;
+ document.getElementById('nSri').textContent=DATA.length-tte;
+ document.getElementById('nTotal').textContent=DATA.length;
+ var rows=tersaring();
+ document.getElementById('ringkas').textContent='Menampilkan '+rows.length+' dari '+DATA.length+' data';
+ document.getElementById('tabel').innerHTML='<tr><th>No</th><th>Jenis</th><th>Nama</th><th>NIP</th><th>NIK</th><th>Pangkat/Gol</th><th>Jabatan</th><th>Unit Kerja</th><th>No HP/WA</th><th>Email</th><th>Waktu</th><th class="noprint"></th></tr>'
+ +rows.map(function(r,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(r.jenis)+'</td><td>'+esc(r.nama)+'</td><td>'+esc(r.nip)+'</td><td>'+esc(r.nik)+'</td><td>'+esc(r.pangkat_gol)+'</td><td>'+esc(r.jabatan)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.hp)+'</td><td>'+esc(r.email)+'</td><td>'+esc(r.waktu)+'</td><td class="noprint"><button class="btn3" onclick="hapus(\''+esc(r.id)+'\')">Hapus</button></td></tr>'}).join('');
+ var per={};DATA.forEach(function(r){per[r.unit]=per[r.unit]||{TTE:0,SRIKANDI:0};per[r.unit][r.jenis]++});
+ document.getElementById('tabelUnit').innerHTML='<tr><th>Unit Kerja</th><th>Admin TTE</th><th>Admin SRIKANDI</th><th>Total</th></tr>'
+ +Object.keys(per).sort().map(function(u){return'<tr><td>'+esc(u)+'</td><td>'+per[u].TTE+'</td><td>'+per[u].SRIKANDI+'</td><td>'+(per[u].TTE+per[u].SRIKANDI)+'</td></tr>'}).join('');
+}
+window.hapus=function(id){
+ if(!confirm('Hapus data ini?'))return;
+ api({action:'admin_hapus',token:sessionStorage.getItem('tokenAdmin'),id:id}).then(muat);
+};
+document.getElementById('btnCsv').onclick=function(){
+ var rows=tersaring(),head=['Jenis','Nama Lengkap','NIP','NIK','Pangkat/Gol','Jabatan','Unit Kerja','No HP/WhatsApp','Email','Waktu'];
+ var csv='\ufeff'+[head].concat(rows.map(function(r){return[r.jenis,r.nama,r.nip,r.nik,r.pangkat_gol,r.jabatan,r.unit,r.hp,r.email,r.waktu]}))
+  .map(function(r){return r.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"'}).join(';')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download='laporan-admin-tte-srikandi.csv';a.click();
+};
+document.getElementById('btnPrint').onclick=function(){window.print()};
+if(sessionStorage.getItem('tokenAdmin'))muat();
+</script></body></html>
