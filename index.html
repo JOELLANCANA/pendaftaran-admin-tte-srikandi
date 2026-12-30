@@ -92,11 +92,25 @@ document.querySelectorAll('form').forEach(function(f){
  +'<label>Jabatan *</label><input name="jabatan" required placeholder="Jabatan saat ini">'
  +'<label>Unit Kerja *</label><select name="unit" required><option value="">— Pilih unit kerja —</option>'+opsi(UNIT)+'</select>'
  +'<label>No HP / WhatsApp *</label><input name="hp" required inputmode="tel" placeholder="08xxxxxxxxxx">'
- +'<label>Email UIN Ar-Raniry *</label><input name="email" required type="email" placeholder="nama@ar-raniry.ac.id"><small>Wajib email resmi @ar-raniry.ac.id</small>'
+ +'<label>E-mail Kemenag *</label><input name="email" required type="email" placeholder="nama@kemenag.go.id"><small>Wajib E-mail Kemenag (@kemenag.go.id)</small>'
  +'<p class="err"></p><div class="hasil"></div>'
  +'<button class="btn" type="submit">Kirim Pendaftaran Admin '+j+'</button>';
  f.onsubmit=function(ev){ev.preventDefault();kirim(f,j)};
 });
+function muatUnit(){
+ if(demo)return;
+ fetch(window.APPS_SCRIPT_URL+'?action=unit_kerja').then(function(r){return r.json()}).then(function(r){
+  if(r&&r.ok&&Array.isArray(r.unit_kerja)&&r.unit_kerja.length){
+   UNIT=r.unit_kerja;
+   document.querySelectorAll('select[name=unit]').forEach(function(sel){
+    var v=sel.value;
+    sel.innerHTML='<option value="">— Pilih unit kerja —</option>'+opsi(UNIT);
+    if(UNIT.indexOf(v)>=0)sel.value=v;
+   });
+  }
+ }).catch(function(){});
+}
+muatUnit();
 function validasi(d){
  if(d.nama.trim().length<3)return'Nama lengkap wajib diisi';
  if(!/^\d{18}$/.test(d.nip))return'NIP harus 18 digit angka';
@@ -105,7 +119,7 @@ function validasi(d){
  if(!d.jabatan.trim())return'Jabatan wajib diisi';
  if(!d.unit)return'Unit kerja wajib dipilih';
  if(!/^(\+62|62|0)8\d{8,12}$/.test(d.hp.replace(/[\s-]/g,'')))return'No HP/WhatsApp tidak valid';
- if(!/^[^\s@]+@([a-z0-9-]+\.)*ar-raniry\.ac\.id$/i.test(d.email))return'Email harus email UIN Ar-Raniry (@ar-raniry.ac.id)';
+ if(!/^[^\s@]+@([a-z0-9-]+\.)*(kemenag\.go\.id|ar-raniry\.ac\.id)$/i.test(d.email))return'E-mail harus E-mail Kemenag (@kemenag.go.id)';
  return'';
 }
 function api(payload){
@@ -177,7 +191,7 @@ function render(){
  document.getElementById('nTotal').textContent=DATA.length;
  var rows=tersaring();
  document.getElementById('ringkas').textContent='Menampilkan '+rows.length+' dari '+DATA.length+' data';
- document.getElementById('tabel').innerHTML='<tr><th>No</th><th>Jenis</th><th>Nama</th><th>NIP</th><th>NIK</th><th>Pangkat/Gol</th><th>Jabatan</th><th>Unit Kerja</th><th>No HP/WA</th><th>Email</th><th>Waktu</th><th class="noprint"></th></tr>'
+ document.getElementById('tabel').innerHTML='<tr><th>No</th><th>Jenis</th><th>Nama</th><th>NIP</th><th>NIK</th><th>Pangkat/Gol</th><th>Jabatan</th><th>Unit Kerja</th><th>No HP/WA</th><th>E-mail Kemenag</th><th>Waktu</th><th class="noprint"></th></tr>'
  +rows.map(function(r,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(r.jenis)+'</td><td>'+esc(r.nama)+'</td><td>'+esc(r.nip)+'</td><td>'+esc(r.nik)+'</td><td>'+esc(r.pangkat_gol)+'</td><td>'+esc(r.jabatan)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.hp)+'</td><td>'+esc(r.email)+'</td><td>'+esc(r.waktu)+'</td><td class="noprint"><button class="btn3" onclick="hapus(\''+esc(r.id)+'\')">Hapus</button></td></tr>'}).join('');
  var per={};DATA.forEach(function(r){per[r.unit]=per[r.unit]||{TTE:0,SRIKANDI:0};per[r.unit][r.jenis]++});
  document.getElementById('tabelUnit').innerHTML='<tr><th>Unit Kerja</th><th>Admin TTE</th><th>Admin SRIKANDI</th><th>Total</th></tr>'
@@ -188,7 +202,7 @@ window.hapus=function(id){
  api({action:'admin_hapus',token:sessionStorage.getItem('tokenAdmin'),id:id}).then(muat);
 };
 document.getElementById('btnCsv').onclick=function(){
- var rows=tersaring(),head=['Jenis','Nama Lengkap','NIP','NIK','Pangkat/Gol','Jabatan','Unit Kerja','No HP/WhatsApp','Email','Waktu'];
+ var rows=tersaring(),head=['Jenis','Nama Lengkap','NIP','NIK','Pangkat/Gol','Jabatan','Unit Kerja','No HP/WhatsApp','E-mail Kemenag','Waktu'];
  var csv='\ufeff'+[head].concat(rows.map(function(r){return[r.jenis,r.nama,r.nip,r.nik,r.pangkat_gol,r.jabatan,r.unit,r.hp,r.email,r.waktu]}))
   .map(function(r){return r.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"'}).join(';')}).join('\n');
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));

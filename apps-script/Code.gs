@@ -4,12 +4,15 @@
 // Token admin di Script Properties: ADMIN_TOKEN (jangan di kode)
 // ============================================================
 var SHEET = 'Pendaftaran';
+var SHEET_UNIT = 'Unit Kerja';
 var HEADER = ['id','jenis','nama','nip','nik','pangkat_gol','jabatan','unit','hp','email','waktu'];
 
 function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(SHEET) || ss.insertSheet(SHEET);
   if (sh.getLastRow() === 0) sh.appendRow(HEADER);
+  var shu = ss.getSheetByName(SHEET_UNIT) || ss.insertSheet(SHEET_UNIT);
+  if (shu.getLastRow() === 0) shu.appendRow(['Unit Kerja']);
   // format kolom NIP/NIK/HP sebagai teks agar nol di depan tidak hilang
   ['D','E','I'].forEach(function(c){ sh.getRange(c + '2:' + c + '10000').setNumberFormat('@'); });
   return 'Siap. Set ADMIN_TOKEN di Project Settings > Script Properties, lalu Deploy > Web app.';
@@ -21,8 +24,22 @@ function json_(o) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 function doGet(e) {
-  return json_({ ok: true, app: 'pendaftaran-admin-tte-srikandi', versi: 1,
-    aksi: ['daftar','admin_data','admin_hapus'] });
+  var action = e && e.parameter && e.parameter.action;
+  if (action === 'unit_kerja') return json_({ ok: true, unit_kerja: unitKerja_() });
+  return json_({ ok: true, app: 'pendaftaran-admin-tte-srikandi', versi: 2,
+    aksi: ['daftar','unit_kerja','admin_data','admin_hapus'] });
+}
+function unitKerja_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_UNIT);
+  if (!sh || sh.getLastRow() === 0) return [];
+  var v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+  var out = [], seen = {};
+  v.forEach(function(r) {
+    var nama = String(r[0] == null ? '' : r[0]).trim();
+    if (!nama || /^(unit kerja|nama unit|unit)$/i.test(nama) || seen[nama]) return;
+    seen[nama] = true; out.push(nama);
+  });
+  return out;
 }
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -40,8 +57,11 @@ function validasi_(d) {
   if (!d.unit) return 'Unit kerja wajib dipilih';
   if (!/^(\+62|62|0)8\d{8,12}$/.test(String(d.hp || '').replace(/[\s-]/g, '')))
     return 'No HP/WhatsApp tidak valid';
-  if (!/^[^\s@]+@([a-z0-9-]+\.)*ar-raniry\.ac\.id$/i.test(String(d.email || '')))
-    return 'Email harus email UIN Ar-Raniry (@ar-raniry.ac.id)';
+  if (!/^[^\s@]+@([a-z0-9-]+\.)*(kemenag\.go\.id|ar-raniry\.ac\.id)$/i.test(String(d.email || '')))
+    return 'E-mail harus E-mail Kemenag (@kemenag.go.id)';
+  var daftarUnit = unitKerja_();
+  if (daftarUnit.length && daftarUnit.indexOf(String(d.unit).trim()) < 0)
+    return 'Unit kerja harus dipilih dari daftar Unit Kerja';
   return '';
 }
 function rows_() {
@@ -61,6 +81,7 @@ function doPost(e) {
   var d = {};
   try { d = JSON.parse(e.postData.contents || '{}'); } catch (err) {}
   try {
+    if (d.action === 'unit_kerja') return json_({ ok: true, unit_kerja: unitKerja_() });
     if (d.action === 'daftar') {
       var err = validasi_(d);
       if (err) return json_({ ok: false, error: err });
