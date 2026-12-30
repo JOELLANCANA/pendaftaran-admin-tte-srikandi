@@ -5,6 +5,9 @@
 // ============================================================
 var SHEET = 'Pendaftaran';
 var SHEET_UNIT = 'Unit Kerja';
+var SHEET_PENGUMUMAN = 'Pengumuman';
+var HEADER_PENGUMUMAN = ['id','judul','isi','nama_file','file_id','url','download_url','ukuran','waktu'];
+var FOLDER_PENGUMUMAN = 'Pengumuman Admin TTE SRIKANDI';
 var HEADER = ['id','jenis','nama','nip','nik','pangkat_gol','jabatan','unit','hp','email','waktu'];
 
 function setup() {
@@ -13,11 +16,14 @@ function setup() {
   if (sh.getLastRow() === 0) sh.appendRow(HEADER);
   var shu = ss.getSheetByName(SHEET_UNIT) || ss.insertSheet(SHEET_UNIT);
   if (shu.getLastRow() === 0) shu.appendRow(['Unit Kerja']);
+  var shp = ss.getSheetByName(SHEET_PENGUMUMAN) || ss.insertSheet(SHEET_PENGUMUMAN);
+  if (shp.getLastRow() === 0) shp.appendRow(HEADER_PENGUMUMAN);
   // format kolom NIP/NIK/HP sebagai teks agar nol di depan tidak hilang
   ['D','E','I'].forEach(function(c){ sh.getRange(c + '2:' + c + '10000').setNumberFormat('@'); });
   return 'Siap. Set ADMIN_TOKEN di Project Settings > Script Properties, lalu Deploy > Web app.';
 }
-function izin() { SpreadsheetApp.getActiveSpreadsheet().getSheets(); return 'izin ok'; }
+function izin() { SpreadsheetApp.getActiveSpreadsheet().getSheets(); DriveApp.getRootFolder().getName(); return 'izin ok'; }
+function izinDrive() { DriveApp.getRootFolder().getName(); return 'izin Drive ok'; }
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o))
@@ -26,8 +32,9 @@ function json_(o) {
 function doGet(e) {
   var action = e && e.parameter && e.parameter.action;
   if (action === 'unit_kerja') return json_({ ok: true, unit_kerja: unitKerja_() });
-  return json_({ ok: true, app: 'pendaftaran-admin-tte-srikandi', versi: 2,
-    aksi: ['daftar','unit_kerja','admin_data','admin_hapus'] });
+  if (action === 'pengumuman') return json_({ ok: true, pengumuman: pengumuman_() });
+  return json_({ ok: true, app: 'pendaftaran-admin-tte-srikandi', versi: 3,
+    aksi: ['daftar','unit_kerja','pengumuman','pengumuman_tambah','pengumuman_hapus','admin_data','admin_hapus'] });
 }
 function unitKerja_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_UNIT);
@@ -40,6 +47,26 @@ function unitKerja_() {
     seen[nama] = true; out.push(nama);
   });
   return out;
+}
+
+function sheetPengumuman_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET_PENGUMUMAN);
+  if (!sh) { sh = ss.insertSheet(SHEET_PENGUMUMAN); sh.appendRow(HEADER_PENGUMUMAN); }
+  return sh;
+}
+function pengumuman_() {
+  var v = sheetPengumuman_().getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < v.length; i++) {
+    var o = {}; HEADER_PENGUMUMAN.forEach(function(h, j){ o[h] = String(v[i][j] == null ? '' : v[i][j]); });
+    o.baris = i + 1; out.push(o);
+  }
+  return out.reverse(); // terbaru di atas
+}
+function folderPengumuman_() {
+  var it = DriveApp.getFoldersByName(FOLDER_PENGUMUMAN);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_PENGUMUMAN);
 }
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -96,6 +123,41 @@ function doPost(e) {
           String(d.email).toLowerCase(), waktu]);
         return json_({ ok: true, pesan: 'Pendaftaran Admin ' + d.jenis + ' diterima' });
       } finally { lock.releaseLock(); }
+    }
+
+    if (d.action === 'pengumuman') return json_({ ok: true, pengumuman: pengumuman_() });
+    if (d.action === 'pengumuman_tambah') {
+      if (!tokenOk_(d.token)) return json_({ ok: false, error: 'Token admin salah' });
+      var judul = String(d.judul || '').trim();
+      if (judul.length < 3) return json_({ ok: false, error: 'Judul pengumuman wajib diisi' });
+      var namaFile = String(d.nama_file || '').trim();
+      if (!/\.pdf$/i.test(namaFile)) return json_({ ok: false, error: 'File surat harus PDF' });
+      if (!d.file_base64) return json_({ ok: false, error: 'File PDF surat wajib dipilih' });
+      // anti-duplikat agar retry aman: judul + nama file yang sama
+      var sudah = pengumuman_().filter(function(x){ return x.judul === judul && x.nama_file === namaFile; })[0];
+      if (sudah) return json_({ ok: true, pesan: 'Pengumuman sudah ada', pengumuman: sudah });
+      var bytes;
+      try { bytes = Utilities.base64Decode(String(d.file_base64)); }
+      catch (e1) { return json_({ ok: false, error: 'File PDF tidak valid' }); }
+      if (bytes.length > 20 * 1024 * 1024) return json_({ ok: false, error: 'File PDF maksimal 20 MB' });
+      var blob = Utilities.newBlob(bytes, 'application/pdf', namaFile);
+      var file = folderPengumuman_().createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      var fid = file.getId();
+      var waktuP = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+      var rowP = [Utilities.getUuid(), judul, String(d.isi || '').trim(), namaFile, fid,
+        'https://drive.google.com/file/d/' + fid + '/view?usp=sharing',
+        'https://drive.google.com/uc?export=download&id=' + fid, bytes.length, waktuP];
+      sheetPengumuman_().appendRow(rowP);
+      return json_({ ok: true, pesan: 'Pengumuman dan surat PDF berhasil diupload' });
+    }
+    if (d.action === 'pengumuman_hapus') {
+      if (!tokenOk_(d.token)) return json_({ ok: false, error: 'Token admin salah' });
+      var rp = pengumuman_().filter(function(x){ return x.id === d.id; })[0];
+      if (!rp) return json_({ ok: false, error: 'Pengumuman tidak ditemukan' });
+      sheetPengumuman_().deleteRow(rp.baris);
+      try { if (rp.file_id) DriveApp.getFileById(rp.file_id).setTrashed(true); } catch (e2) {}
+      return json_({ ok: true });
     }
     if (d.action === 'admin_data') {
       if (!tokenOk_(d.token)) return json_({ ok: false, error: 'Token admin salah' });

@@ -18,7 +18,13 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:800;font-size:1rem
 .btn{background:var(--hijau);color:#fff;width:100%;margin-top:18px}
 .btn2{background:var(--emas);color:#222}.btn3{background:#e5e0cf;color:#222}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--hijau2);display:flex;z-index:9;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;color:#fff;border-radius:0;min-height:60px;font-size:.86rem}
+nav button{flex:1;background:none;color:#fff;border-radius:0;min-height:60px;font-size:.78rem;padding:8px 2px}
+textarea{width:100%;min-height:90px;font-size:16px;padding:10px 12px;border:2px solid var(--hijau);border-radius:10px;background:#fff;font-family:inherit}
+.pengumuman{border:2px solid var(--emas);border-radius:14px;padding:16px;margin-bottom:14px;background:linear-gradient(#fff,var(--krem))}
+.pengumuman h3{margin:0 0 4px;color:var(--hijau2)}
+.pengumuman .waktu{color:#666;font-size:.88rem}
+.btnLink{display:inline-block;text-decoration:none;text-align:center;border-radius:12px;font-weight:800;min-height:52px;line-height:52px;padding:0 16px;margin-top:12px}
+a.btnLink.btn2{color:#222}a.btnLink.btn{background:var(--hijau);color:#fff;width:auto}
 nav button.aktif{background:var(--emas);color:#222}
 .tab{display:none}.tab.aktif{display:block}
 .angka{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -68,6 +74,15 @@ th{background:var(--hijau);color:#fff}.gulir{overflow:auto;max-height:65vh}
 <p>Admin TU Aplikasi SRIKANDI (Sistem Informasi Kearsipan Dinamis Terintegrasi) unit kerja.</p>
 <form data-jenis="SRIKANDI"></form></div></section>
 
+
+<section id="tab-pengumuman" class="tab"><div class="card">
+<h2>📢 Pengumuman</h2>
+<p>Surat dan pengumuman resmi pendaftaran Admin TTE &amp; Admin Aplikasi SRIKANDI. Peserta dapat melihat dan mengunduh surat PDF di bawah ini.</p>
+<p class="err" id="pengumumanErr"></p>
+<div id="daftarPengumuman"><p>Memuat pengumuman…</p></div>
+<button class="btn3" id="btnMuatPengumuman" style="width:100%">↻ Muat Ulang Pengumuman</button>
+</div></section>
+
 <section id="tab-admin" class="tab">
 <div class="card" id="loginCard"><h2>🔐 Login Admin</h2>
 <label>Token / Kata Sandi Admin</label>
@@ -83,6 +98,17 @@ th{background:var(--hijau);color:#fff}.gulir{overflow:auto;max-height:65vh}
 <button class="btn2" id="btnPrint">🖨 Print Laporan</button>
 <button class="btn3" id="btnLogout">Logout</button></div></div>
 
+
+<div class="card"><h2>📢 Upload Pengumuman / Surat PDF</h2>
+<label>Judul Pengumuman *</label><input id="pJudul" placeholder="Contoh: Surat Permintaan Data Admin TTE">
+<label>Isi / Keterangan</label><textarea id="pIsi" placeholder="Keterangan singkat pengumuman (boleh kosong)"></textarea>
+<label>File Surat PDF *</label><input type="file" id="pFile" accept="application/pdf,.pdf">
+<small>PDF maksimal 20 MB. File tersimpan di Google Drive dan dapat dilihat/diunduh peserta di menu Pengumuman.</small>
+<p class="err" id="pErr"></p><div id="pHasil"></div>
+<button class="btn" id="btnUploadPengumuman">⬆ Upload Pengumuman</button>
+<h3 style="margin:20px 0 8px;color:var(--hijau2)">Pengumuman Terupload</h3>
+<div id="daftarPengumumanAdmin"><p>Memuat…</p></div></div>
+
 <div class="card"><h2>📥 Data Masuk</h2>
 <div class="baris noprint">
 <input id="cari" placeholder="Cari nama / NIP / unit…">
@@ -97,6 +123,7 @@ th{background:var(--hijau);color:#fff}.gulir{overflow:auto;max-height:65vh}
 <nav>
 <button data-tab="TTE" class="aktif">📝<br>Admin TTE</button>
 <button data-tab="SRIKANDI">📝<br>Admin SRIKANDI</button>
+<button data-tab="pengumuman">📢<br>Pengumuman</button>
 <button data-tab="admin">🔐<br>Admin</button>
 </nav>
 <script src="config.js"></script>
@@ -159,6 +186,7 @@ function demoApi(p){
   p.id=Date.now()+'';p.waktu=new Date().toLocaleString('id-ID');data.push(p);
   localStorage.setItem('pendaftaranAdmin',JSON.stringify(data));return{ok:true};
  }
+ if(p.action==='pengumuman')return{ok:true,pengumuman:[]};
  if(p.token!=='admin')return{ok:false,error:'Token admin salah (mode demo: admin)'};
  if(p.action==='admin_data')return{ok:true,data:data};
  if(p.action==='admin_hapus'){localStorage.setItem('pendaftaranAdmin',JSON.stringify(data.filter(function(r){return r.id!==p.id})));return{ok:true}}
@@ -178,7 +206,7 @@ function kirim(f,jenis){
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){
  document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('aktif')});b.classList.add('aktif');
  document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('aktif')});
- document.getElementById('tab-'+b.dataset.tab).classList.add('aktif');window.scrollTo(0,0);
+ document.getElementById('tab-'+b.dataset.tab).classList.add('aktif');window.scrollTo(0,0);if(b.dataset.tab==='pengumuman')muatPengumuman();
 }});
 var DATA=[];
 function muat(){
@@ -259,5 +287,73 @@ function bangunLaporan(){
 }
 document.getElementById('btnPrint').onclick=function(){bangunLaporan();window.print()};
 window.addEventListener('beforeprint',bangunLaporan);
+
+var PENGUMUMAN=[];
+function renderPengumuman(){
+ var html=PENGUMUMAN.length?PENGUMUMAN.map(function(x){
+  return '<div class="pengumuman"><h3>📄 '+esc(x.judul)+'</h3><div class="waktu">'+esc(x.waktu)+' WIB</div>'
+  +(x.isi?'<p>'+esc(x.isi)+'</p>':'')
+  +'<p><small>'+esc(x.nama_file)+'</small></p>'
+  +'<div class="baris"><a class="btnLink btn2" href="'+esc(x.url)+'" target="_blank" rel="noopener">👁 Lihat Surat PDF</a>'
+  +'<a class="btnLink btn" href="'+esc(x.download_url)+'" target="_blank" rel="noopener">⬇ Download PDF</a></div></div>';
+ }).join(''):'<p>Belum ada pengumuman.</p>';
+ document.getElementById('daftarPengumuman').innerHTML=html;
+ var adm=document.getElementById('daftarPengumumanAdmin');
+ if(adm)adm.innerHTML=PENGUMUMAN.length?PENGUMUMAN.map(function(x){
+  return '<div class="pengumuman"><h3>📄 '+esc(x.judul)+'</h3><div class="waktu">'+esc(x.waktu)+' WIB · '+esc(x.nama_file)+'</div>'
+  +'<div class="baris"><a class="btnLink btn2" href="'+esc(x.url)+'" target="_blank" rel="noopener">👁 Lihat PDF</a>'
+  +'<button class="btn3" onclick="hapusPengumuman(\''+esc(x.id)+'\')">Hapus</button></div></div>';
+ }).join(''):'<p>Belum ada pengumuman terupload.</p>';
+}
+function muatPengumuman(){
+ var e=document.getElementById('pengumumanErr');if(e)e.textContent='';
+ api({action:'pengumuman'}).then(function(r){
+  if(r.ok){PENGUMUMAN=r.pengumuman||[];renderPengumuman();}
+  else{
+   var msg=(r.error&&/tidak dikenal/i.test(r.error))
+    ?'Menu Pengumuman menunggu backend Code.gs terbaru dideploy ulang oleh admin.'
+    :(r.error||'Gagal memuat pengumuman');
+   if(e)e.textContent=msg;
+   document.getElementById('daftarPengumuman').innerHTML='<p>'+esc(msg)+'</p>';
+  }
+ }).catch(function(){if(e)e.textContent='Gagal terhubung, coba lagi'});
+}
+document.getElementById('btnMuatPengumuman').onclick=muatPengumuman;
+window.hapusPengumuman=function(id){
+ if(!confirm('Hapus pengumuman ini? File PDF di Drive juga dihapus.'))return;
+ api({action:'pengumuman_hapus',token:sessionStorage.getItem('tokenAdmin'),id:id}).then(function(r){
+  if(r.ok)muatPengumuman();else alert(r.error||'Gagal menghapus');
+ });
+};
+document.getElementById('btnUploadPengumuman').onclick=function(){
+ var judul=document.getElementById('pJudul').value.trim(),
+     isi=document.getElementById('pIsi').value.trim(),
+     file=document.getElementById('pFile').files[0],
+     e=document.getElementById('pErr'),btn=this;
+ e.textContent='';document.getElementById('pHasil').innerHTML='';
+ if(judul.length<3){e.textContent='Judul pengumuman wajib diisi';return}
+ if(!file){e.textContent='File surat PDF wajib dipilih';return}
+ if(!/\.pdf$/i.test(file.name)){e.textContent='File surat harus PDF';return}
+ if(file.size>20*1024*1024){e.textContent='File PDF maksimal 20 MB';return}
+ btn.disabled=true;btn.textContent='Mengupload…';
+ var rd=new FileReader();
+ rd.onload=function(){
+  var b64=String(rd.result).split(',')[1]||'';
+  api({action:'pengumuman_tambah',token:sessionStorage.getItem('tokenAdmin'),judul:judul,isi:isi,nama_file:file.name,file_base64:b64})
+  .then(function(r){
+   btn.disabled=false;btn.textContent='⬆ Upload Pengumuman';
+   if(r.ok){
+    document.getElementById('pHasil').innerHTML='<div class="sukses">✅ Pengumuman berhasil diupload dan tampil di menu Pengumuman.</div>';
+    document.getElementById('pJudul').value='';document.getElementById('pIsi').value='';document.getElementById('pFile').value='';
+    muatPengumuman();
+   }else e.textContent=(r.error&&/tidak dikenal/i.test(r.error))
+    ?'Backend Code.gs terbaru belum dideploy ulang, upload pengumuman belum bisa.'
+    :(r.error||'Gagal upload');
+  }).catch(function(){btn.disabled=false;btn.textContent='⬆ Upload Pengumuman';e.textContent='Gagal terhubung, coba lagi'});
+ };
+ rd.onerror=function(){btn.disabled=false;btn.textContent='⬆ Upload Pengumuman';e.textContent='Gagal membaca file PDF'};
+ rd.readAsDataURL(file);
+};
+muatPengumuman();
 if(sessionStorage.getItem('tokenAdmin'))muat();
 </script></body></html>
